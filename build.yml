@@ -1,0 +1,44 @@
+name: Build Empire of Persia APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Empire-of-Persia-Game.zip"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Get repository files
+        uses: actions/checkout@v4
+
+      - name: Extract game project
+        run: |
+          unzip -o Empire-of-Persia-Game.zip -d game
+          mkdir -p /root/.android
+          keytool -genkeypair -v \
+            -keystore /root/.android/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Import Godot project
+        run: godot --headless --editor --path game --quit
+
+      - name: Build Android APK
+        run: |
+          mkdir -p game/build
+          godot --headless --path game --export-debug "Android" game/build/EmpireOfPersia.apk
+
+      - name: Publish APK for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Empire-of-Persia-APK
+          path: game/build/EmpireOfPersia.apk
+          if-no-files-found: error
