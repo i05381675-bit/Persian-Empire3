@@ -1,0 +1,54 @@
+name: Build Empire of Persia APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Extract project
+        run: |
+          unzip -o Empire-of-Persia-Game.zip -d game
+
+      - name: Install Android export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+
+      - name: Import project
+        run: |
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path game --quit
+
+      - name: Build APK
+        run: |
+          mkdir -p output
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path game --export-debug "Android" output/EmpireOfPersia.apk
+
+      - name: Check APK
+        run: |
+          test -s output/EmpireOfPersia.apk
+          ls -lh output/EmpireOfPersia.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Empire-of-Persia-APK
+          path: output/EmpireOfPersia.apk
+          if-no-files-found: error
+          retention-days: 7
